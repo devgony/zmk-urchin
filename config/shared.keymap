@@ -17,7 +17,7 @@
 //   VAL / time-to-max-speed-ms  ->  how quickly the cursor picks up from a standstill
 //   VAL                         ->  top speed (how hard fine positioning is)
 // Sluggish start? lower time-to-max-speed-ms. Too fast? lower both by the same ratio.
-#define ZMK_POINTING_DEFAULT_MOVE_VAL 1650
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 2000
 
 // Scroll rate, in wheel detents per second. Scroll has NO acceleration ramp
 // (&msc ships acceleration-exponent 0), so the only thing this controls is a flat rate,
