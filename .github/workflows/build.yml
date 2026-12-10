@@ -15,6 +15,6 @@ on:
 
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+    uses: ./.github/workflows/build-user-config.yml
     with:
       build_matrix_path: ${{ inputs.board == 'urchin' && 'build-urchin.yaml' || inputs.board == 'cradio' && 'build-cradio.yaml' || 'build.yaml' }}
