@@ -52,12 +52,13 @@ jobs:
         with:
           path: firmware/${{ matrix.file }}
           archive: false
+          if-no-files-found: error
 
   cleanup:
     name: Delete merged zip
     needs: publish
-    # Pull requests from forks get a read-only token, which cannot delete artifacts.
-    if: github.event.pull_request.head.repo.fork != true
+    # Pull requests from other repositories get a read-only token, which cannot delete artifacts.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -65,5 +66,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "firmware") | .id')
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          # A re-run can leave one zip per attempt.
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=firmware" --jq '.artifacts[].id')
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
