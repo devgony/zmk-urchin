@@ -15,6 +15,55 @@ on:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-user-config.yml
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
     with:
       build_matrix_path: ${{ inputs.board == 'urchin' && 'build-urchin.yaml' || inputs.board == 'cradio' && 'build-cradio.yaml' || 'build.yaml' }}
+      archive_name: firmware
+
+  # The ZMK workflow always merges every firmware file into one zip artifact.
+  # The jobs below publish each file as its own unzipped artifact, then delete the zip.
+  list:
+    name: List firmware files
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.list.outputs.files }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: firmware
+          path: firmware
+      - id: list
+        run: echo "files=$(ls firmware | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish
+    needs: list
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        file: ${{ fromJson(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: firmware
+          path: firmware
+      - uses: actions/upload-artifact@v7
+        with:
+          path: firmware/${{ matrix.file }}
+          archive: false
+
+  cleanup:
+    name: Delete merged zip
+    needs: publish
+    # Pull requests from forks get a read-only token, which cannot delete artifacts.
+    if: github.event.pull_request.head.repo.fork != true
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "firmware") | .id')
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
